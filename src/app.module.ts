@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from './database/database.module';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PortfoliosModule } from './portfolios/portfolios.module';
 import { CacheModule } from '@nestjs/cache-manager';
 import { UsersModule } from './users/users.module';
@@ -8,6 +8,7 @@ import { LocalAuthModule } from './local-auth/local-auth.module';
 import { CommentsModule } from './comments/comments.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { LogsRecordsModule } from './logs-records/logs-records.module';
+import { redisStore } from 'cache-manager-redis-store';
 
 @Module({
   imports: [
@@ -16,12 +17,17 @@ import { LogsRecordsModule } from './logs-records/logs-records.module';
     PortfoliosModule,
     UsersModule,
     LocalAuthModule,
-    // Configure cache manager with memory store
-    CacheModule.register({
-      ttl: 5000, // 5 seconds
-      max: 100,
+    // Configure cache manager with redis store using ConfigService
+    CacheModule.registerAsync({
+      useFactory: async (configService: ConfigService) => ({
+        store: await redisStore({
+          host: configService.get<string>('REDIS_HOST', 'localhost'),
+          port: configService.get<number>('REDIS_PORT', 6379),
+          ttl: configService.get<number>('CACHE_TTL', 5),
+        }),
+      }),
       isGlobal: true,
-      store: 'memory',
+      inject: [ConfigService],
     }),
     CommentsModule,
     EventEmitterModule.forRoot({}),
