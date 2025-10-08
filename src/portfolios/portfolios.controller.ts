@@ -40,7 +40,7 @@ export class PortfoliosController {
     return this.portfoliosService.findAll(profilePageOptionsDto, userId);
   }
 
-  @Get('own/me')
+  @Get('/me')
   findAllOwnPortfolios(@Req() req: any) {
     const { id: userId } = req?.user?.user;
     return this.portfoliosService.findAllOwnPortfolios(userId);
