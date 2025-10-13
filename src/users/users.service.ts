@@ -17,12 +17,14 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UserCreatedEvent } from './events/user-created.events';
 import { selectUser } from 'src/common/selects/select-user';
+import { EmailsService } from 'src/emails/emails.service';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     // private readonly eventEmitter: EventEmitter2,
+    private readonly emailsService: EmailsService,
   ) {}
   async create(createUserDto: CreateUserDto) {
     await isUniquePropertyValue(
@@ -46,6 +48,8 @@ export class UsersService {
       name: user.name,
     };
     // this.eventEmitter.emit('user.created', userCreatedEvent);
+    const emailWelcome = this.emailsService.buildWelcomeEmail(user);
+    await this.emailsService.addToQueue(emailWelcome);
     return result;
   }
 

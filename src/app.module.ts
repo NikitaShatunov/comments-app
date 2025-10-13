@@ -9,6 +9,8 @@ import { CommentsModule } from './comments/comments.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { LogsRecordsModule } from './logs-records/logs-records.module';
 import { redisStore } from 'cache-manager-redis-store';
+import { EmailsModule } from './emails/emails.module';
+import { BullModule } from '@nestjs/bull';
 
 @Module({
   imports: [
@@ -29,9 +31,19 @@ import { redisStore } from 'cache-manager-redis-store';
       isGlobal: true,
       inject: [ConfigService],
     }),
+    BullModule.forRootAsync({
+      useFactory: async (configService: ConfigService) => ({
+        redis: {
+          host: configService.get<string>('REDIS_HOST', 'localhost'),
+          port: configService.get<number>('REDIS_PORT', 6379),
+        },
+      }),
+      inject: [ConfigService],
+    }),
     CommentsModule,
     EventEmitterModule.forRoot({}),
     LogsRecordsModule,
+    EmailsModule,
   ],
 })
 export class AppModule {}
