@@ -1,6 +1,7 @@
 import { AbstractEntityClass } from 'src/database/AbstractEntityClass';
 import { Portfolio } from 'src/portfolios/entities/portfolio.entity';
-import { Column, Entity, OneToMany, OneToOne } from 'typeorm';
+import { Profile } from 'src/profiles/entities/profile.entity';
+import { Column, Entity, JoinColumn, OneToMany, OneToOne } from 'typeorm';
 
 @Entity()
 export class User extends AbstractEntityClass<User> {
@@ -18,4 +19,7 @@ export class User extends AbstractEntityClass<User> {
 
   @OneToMany(() => Portfolio, (portfolio) => portfolio.user)
   portfolios: Portfolio[];
+
+  @OneToOne(() => Profile, (profile) => profile.user)
+  profile: Profile;
 }

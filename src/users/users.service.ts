@@ -8,7 +8,7 @@ import { validateGetById } from 'src/common/helpers/validateGetById';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { isUniquePropertyValue } from 'src/common/helpers/isUniquePropertyValue';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import {
   adjectives,
   animals,
@@ -18,6 +18,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UserCreatedEvent } from './events/user-created.events';
 import { selectUser } from 'src/common/selects/select-user';
 import { EmailsService } from 'src/emails/emails.service';
+import { ProfilesService } from 'src/profiles/profiles.service';
 
 @Injectable()
 export class UsersService {
@@ -25,6 +26,8 @@ export class UsersService {
     @InjectRepository(User) private readonly userRepository: Repository<User>,
     // private readonly eventEmitter: EventEmitter2,
     private readonly emailsService: EmailsService,
+    private dataSource: DataSource,
+    private readonly profilesService: ProfilesService,
   ) {}
   async create(createUserDto: CreateUserDto) {
     await isUniquePropertyValue(
@@ -32,15 +35,20 @@ export class UsersService {
       createUserDto.email,
       this.userRepository,
     );
-    // Generate a random name for the user
-    const name = this.generateRandomName();
-    const passwordHash = await argon2.hash(createUserDto.password);
-    const user = this.userRepository.create({
-      ...createUserDto,
-      password: passwordHash,
-      name,
+    const user = await this.dataSource.transaction(async (manager) => {
+      // Generate a random name for the user
+      const name = this.generateRandomName();
+      const passwordHash = await argon2.hash(createUserDto.password);
+
+      const user = manager.create(User, {
+        ...createUserDto,
+        password: passwordHash,
+        name,
+      });
+      const { password, ...result } = await manager.save(user);
+      await this.profilesService.create(manager, user);
+      return result;
     });
-    const { password, ...result } = await this.userRepository.save(user);
     // Emit the event after the user is created used for logging or other side effects(email notifications, etc.)
     const userCreatedEvent: UserCreatedEvent = {
       id: user.id,
@@ -50,7 +58,7 @@ export class UsersService {
     // this.eventEmitter.emit('user.created', userCreatedEvent);
     const emailWelcome = this.emailsService.buildWelcomeEmail(user);
     await this.emailsService.addToQueue(emailWelcome);
-    return result;
+    return user;
   }
 
   generateRandomName() {
@@ -68,6 +76,7 @@ export class UsersService {
     isIdNumber(id, 'User');
     const user = await this.userRepository.findOne({
       where: { id },
+      relations: { profile: true },
       select: selectUser,
     });
     validateGetById(id, user, 'User');

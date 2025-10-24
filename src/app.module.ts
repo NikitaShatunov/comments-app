@@ -11,6 +11,7 @@ import { LogsRecordsModule } from './logs-records/logs-records.module';
 import { redisStore } from 'cache-manager-redis-store';
 import { EmailsModule } from './emails/emails.module';
 import { BullModule } from '@nestjs/bull';
+import { ProfilesModule } from './profiles/profiles.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { BullModule } from '@nestjs/bull';
     EventEmitterModule.forRoot({}),
     LogsRecordsModule,
     EmailsModule,
+    ProfilesModule,
   ],
 })
 export class AppModule {}

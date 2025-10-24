@@ -6,7 +6,7 @@ import { User } from 'src/users/entities/user.entity';
 export class EmailsService {
   constructor(@InjectQueue('email') private emailQueue: Queue) {}
 
-  buildWelcomeEmail(user: User) {
+  buildWelcomeEmail(user: Omit<User, 'password'>) {
     return {
       to: user.email,
       subject: 'Welcome!',

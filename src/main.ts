@@ -15,17 +15,8 @@ async function bootstrap() {
     .setTitle('API for Lanars')
     .setDescription('API documentation for the Lanars test application')
     .setVersion('1.2')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        name: 'JWT',
-        description: 'Enter JWT token',
-        in: 'header',
-      },
-      'access-token',
-    )
+    .addCookieAuth('Authentication') // документирует cookie auth в swagger
+    // .addCookieAuth('Refresh') // можно добавить оба
     .build();
   const document = SwaggerModule.createDocument(app, config, {
     include: [
@@ -36,10 +27,15 @@ async function bootstrap() {
       CommentsModule,
     ],
   });
-  SwaggerModule.setup('api', app, document);
+  SwaggerModule.setup('api', app, document, {
+    swaggerOptions: {
+      withCredentials: true, // позволяет Swagger отправлять браузерные cookies (требует same-origin или CORS+credentials)
+      persistAuthorization: true,
+    },
+  });
 
   app.useGlobalPipes(new ValidationPipe());
-  app.enableCors();
+  app.enableCors({ origin: 'http://localhost:3000', credentials: true });
 
   await app.listen(process.env.PORT ?? 3000);
 }
